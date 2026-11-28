@@ -9,13 +9,10 @@ if [ ! -f Resources/track.mp3 ]; then
 fi
 
 # Universal binary (Apple Silicon + Intel) without needing full Xcode
-swift build -c release --triple arm64-apple-macosx13.0
-swift build -c release --triple x86_64-apple-macosx13.0
+SWIFT_ARGS=(-c release --arch arm64 --arch x86_64)
+swift build "${SWIFT_ARGS[@]}"
+BIN="$(swift build "${SWIFT_ARGS[@]}" --show-bin-path)/TypeTunes"
 mkdir -p build
-BIN=build/TypeTunes-universal
-lipo -create -output "$BIN" \
-  .build/arm64-apple-macosx/release/TypeTunes \
-  .build/x86_64-apple-macosx/release/TypeTunes
 
 APP=build/TypeTunes.app
 rm -rf "$APP" build/TypeTunes.zip
