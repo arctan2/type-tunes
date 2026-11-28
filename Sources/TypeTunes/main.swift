@@ -7,7 +7,7 @@ import ServiceManagement
 // MARK: - Settings
 
 /// Volume the system output is forced to while the track plays (0.0–1.0).
-let forcedVolume: Float = 0.70
+let forcedVolume: Float = 0.50
 /// How long after the last keystroke the music keeps going before pausing.
 let idleGap: Double = Double(ProcessInfo.processInfo.environment["TT_IDLE_GAP"] ?? "") ?? 0.45
 /// How often we check the keyboard (seconds).
