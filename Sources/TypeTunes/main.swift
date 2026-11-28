@@ -9,7 +9,7 @@ import ServiceManagement
 /// Volume the system output is forced to while the track plays (0.0–1.0).
 let forcedVolume: Float = 0.50
 /// How long after the last keystroke the music keeps going before pausing.
-let idleGap: Double = Double(ProcessInfo.processInfo.environment["TT_IDLE_GAP"] ?? "") ?? 0.45
+let idleGap: Double = Double(ProcessInfo.processInfo.environment["TT_IDLE_GAP"] ?? "") ?? 0.5
 /// How often we check the keyboard (seconds).
 let pollInterval: TimeInterval = 0.05
 
@@ -93,6 +93,9 @@ final class TypingDJ {
     private let player: AVAudioPlayer
     private var timer: Timer?
     private(set) var enabled = true
+    private var lastSinceDown: Double?
+    private var lastSinceUp: Double?
+    private var lastKeyAt: TimeInterval = -.infinity
 
     /// The user's own volume/mute, saved when music starts and put back when it stops.
     private var savedVolume: Float?
@@ -116,8 +119,18 @@ final class TypingDJ {
     }
 
     private func tick() {
-        let sinceKey = CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: .keyDown)
-        let typing = enabled && sinceKey < idleGap
+        // The HID idle counter can lag ~0.5s on recent macOS, so `sinceKey < idleGap`
+        // alone never fires. A key press shows up as the counter dropping, so
+        // timestamp that moment ourselves and measure the idle gap from there.
+        let now = ProcessInfo.processInfo.systemUptime
+        // Both press and release count, each keeping the music going for idleGap.
+        let sinceDown = CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: .keyDown)
+        let sinceUp = CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: .keyUp)
+        if let prev = lastSinceDown, sinceDown < prev { lastKeyAt = now }
+        if let prev = lastSinceUp, sinceUp < prev { lastKeyAt = now }
+        lastSinceDown = sinceDown
+        lastSinceUp = sinceUp
+        let typing = enabled && now - lastKeyAt < idleGap
 
         if typing {
             if !player.isPlaying { startMusic() }
